@@ -1,0 +1,10 @@
+[package]
+name = "xtask"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+anyhow = "1.0.100"
+zmu_cortex_m = { git = "https://github.com/jjkt/zmu", rev = "72feb753fea97babc00cc88f2c75e814efc1bfd2", default-features = false, features = ["armv7em", "fpv4-sp-d16"] }
