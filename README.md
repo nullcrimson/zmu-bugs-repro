@@ -68,7 +68,7 @@ architecture leaves to the implementation, the Cortex-M4 Devices Generic User Gu
 | 6 | B3.2.8 CCR: NONBASETHRDENA, USERSETMPEND, UNALIGN_TRP, DIV_0_TRP and BFHFNMIGN are read/write; whether STKALIGN is RO or RW is IMPLEMENTATION DEFINED; DUI 0553A 4.3.7: on a Cortex-M4 it is RW |
 | 7 | A3.4.1 the local exclusive monitor: a store exclusive passes only in the Exclusive Access state |
 | 8, 10 | B3.4.4 to B3.4.8 NVIC_ISERn, NVIC_ICERn, NVIC_ISPRn, NVIC_ICPRn, NVIC_IABRn: word n covers interrupts 32n to 32n + 31 |
-| 9 | B3.4.1 the NVIC supports up to 496 interrupts |
+| 9 | B1.2 the NVIC supports up to 496 external interrupts; B3.2.24 ICTR: the absolute maximum is 496 |
 | 11 | A7.7.239 VMOV (immediate), A7.7.240 VMOV (register), A7.7.243 and A7.7.245 VMOV (core and floating-point registers): each begins `if ConditionPassed() then` |
 | 12 | A7.7.159 STM, encoding T1: `registers = '00000000':register_list`, bits 7:0 |
 
