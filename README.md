@@ -1,6 +1,6 @@
 # zmu-bugs-repro
 
-Twelve bugs in the Cortex-M core of [zmu](https://github.com/jjkt/zmu) (`zmu_cortex_m` at commit
+Thirteen bugs in the Cortex-M core of [zmu](https://github.com/jjkt/zmu) (`zmu_cortex_m` at commit
 `72feb753`). In each, the emulator does something the Armv7-M architecture does not.
 
 ```
@@ -37,6 +37,13 @@ QEMU were then compared step by step to the first differing register.
 - 12: `arm_mat_inverse_f32` built with `-Ofast` for the Cortex-M0 writes the identity matrix's
   ones with `stmia r4!, {r7}`, r7 = 1.0f (`arm_matrix_example`).
 
+13 was found through the first firmware image after a small code change: in zmu it stopped
+printing partway through its run and never ended. Its timer interrupt (TIM5) had arrived right
+after an `it ne` whose condition failed. The handler's first instruction,
+`push {r4, r5, r6, r7, lr}`, did not execute, so its epilogue popped values it had never pushed
+and returned to address 0, and the image's MemManage handler spun from then on. A trace of the
+last 4,000 instructions before the fault showed the skipped push.
+
 ## The bugs
 
 | # | bug | where | the case: Arm / zmu |
@@ -53,6 +60,7 @@ QEMU were then compared step by step to the first differing register.
 | 10 | The NVIC numbers the interrupts of word n from n x 4, not n x 32 | `nvic_set_pending_exceptions`, `nvic_clear_unpended_exceptions` | enable and pend IRQ 40: IRQ 40's handler / IRQ 8's handler (8 and 10 together; with 8 and 9 corrected, IRQ 12's) |
 | 11 | VMOV executes inside an IT block whose condition fails | the six VMOV handlers in `fp_register_transfer.rs` never call `condition_passed()` | s0 = 1.0, Z set, `it mi; vmovmi.f32 s0, s1`: s0 = 3f800000 / 40000000 |
 | 12 | A 16-bit STM never stores r7 | `decode_STM_t1` masks the register list with `0b111_1111` | `stmia r4!, {r7}` (0xc480), r7 = 7: r4 + 4, memory 7 / r4 unchanged, memory 0 |
+| 13 | An interrupt taken inside an IT block runs the start of its handler under the block's condition, and after the return the rest of the block runs unconditionally | `exception_taken` leaves `itstate` as it is; `push_stack` and `pop_stack` neither save nor restore it | Z set, IRQ 1 taken between `ite ne` and `movne r1, #1`, handler `movs r5, #1; bx lr`: r5 = 1, r1 = 0, r2 = 1 / r5 = 0, r1 = 1, r2 = 1 |
 
 References: the Armv7-M Architecture Reference Manual (ARM DDI 0403E.e), and for what the
 architecture leaves to the implementation, the Cortex-M4 Devices Generic User Guide (ARM DUI
@@ -71,12 +79,13 @@ architecture leaves to the implementation, the Cortex-M4 Devices Generic User Gu
 | 9 | B1.2 the NVIC supports up to 496 external interrupts; B3.2.24 ICTR: the absolute maximum is 496 |
 | 11 | A7.7.239 VMOV (immediate), A7.7.240 VMOV (register), A7.7.243 and A7.7.245 VMOV (core and floating-point registers): each begins `if ConditionPassed() then` |
 | 12 | A7.7.159 STM, encoding T1: `registers = '00000000':register_list`, bits 7:0 |
+| 13 | B1.5.6 Exception entry behavior: `PushStack()` stores `XPSR<31:10>`, which holds the IT bits, and `ExceptionTaken()` sets `EPSR.IT<7:0> = Zeros(8)`; B1.5.8 Exception return behavior: `PopStack()` restores `EPSR<26:24,15:10>`; B1.4.2, Table B1-2: IT[1:0] in EPSR[26:25], IT[7:2] in EPSR[15:10]; A7.3.3 ITSTATE |
 
 ## Layout
 
 | path | what |
 |---|---|
-| `xtask/src/cases.rs` | the cases and the harness: a 1 KiB flash with a vector table, the program at 0x100, an idle loop for every other vector, handlers for IRQ 8 and IRQ 40 |
+| `xtask/src/cases.rs` | the cases and the harness: a 1 KiB flash with a vector table, the program at 0x100, an idle loop for every other vector, handlers for IRQ 1, IRQ 8 and IRQ 40 |
 | `xtask/asm/*.s` | the programs' assembly, one file each |
 | `xtask/src/programs.rs` | the programs, generated from `xtask/asm/*.s` |
 | `xtask/src/assemble.rs` | the generator: `cargo xtask programs` assembles each file with `llvm-mc` and rewrites `programs.rs` |

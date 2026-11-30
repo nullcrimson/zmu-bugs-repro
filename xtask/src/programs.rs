@@ -10,6 +10,12 @@ pub const CCR: Program = Program {
     end: 14,
 };
 
+/// movs r5, #1 | bx lr | b .
+pub const HANDLER_IRQ1: Program = Program {
+    code: &[1, 37, 112, 71, 254, 231],
+    end: 4,
+};
+
 /// movs r5, #40 | b .
 pub const HANDLER_IRQ40: Program = Program {
     code: &[40, 37, 254, 231],
@@ -26,6 +32,12 @@ pub const HANDLER_IRQ8: Program = Program {
 pub const IDLE: Program = Program {
     code: &[254, 231],
     end: 0,
+};
+
+/// movs r1, #0 | movs r2, #0 | movs r0, #0 | cmp r0, #0 | ite ne | movne r1, #1 | moveq r2, #1 | b .
+pub const IRQ_IN_IT: Program = Program {
+    code: &[0, 33, 0, 34, 0, 32, 0, 40, 20, 191, 1, 33, 1, 34, 254, 231],
+    end: 14,
 };
 
 /// movs r0, #0 | cmp r0, #0 | mvn r1, #1 | it eq | moveq r2, #1 | b .

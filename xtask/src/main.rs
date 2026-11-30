@@ -3,7 +3,7 @@
 //! cargo xtask programs
 //! ```
 //!
-//! - `cases.rs`: the twelve cases and the harness that runs each on a bare `Processor`
+//! - `cases.rs`: the thirteen cases and the harness that runs each on a bare `Processor`
 //! - `programs.rs`: the cases' programs, generated from `asm/*.s`
 //! - `assemble.rs`: assembles `asm/*.s` with `llvm-mc` into `programs.rs`
 
@@ -17,7 +17,7 @@ const USAGE: &str = "\
 usage: cargo xtask <command>
 
 commands:
-  repro     run the twelve cases on zmu_cortex_m 72feb753 and print, for each, what the Arm
+  repro     run the thirteen cases on zmu_cortex_m 72feb753 and print, for each, what the Arm
             architecture requires and what zmu does
   programs  assemble xtask/asm/*.s with llvm-mc into xtask/src/programs.rs
 

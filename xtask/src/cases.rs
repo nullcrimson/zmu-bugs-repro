@@ -27,7 +27,9 @@ const CODE: u32 = 0x100;
 const IDLE: u32 = 0x200;
 const IRQ8: u32 = 0x210;
 const IRQ40: u32 = 0x220;
+const IRQ1: u32 = 0x230;
 const VECTORS: usize = 16 + 48;
+const ITE_IN_IRQ_IN_IT: u32 = 8;
 const STEP_CAP: usize = 1000;
 
 fn put_word(flash: &mut [u8], at: usize, word: u32) {
@@ -48,10 +50,12 @@ fn machine(program: &Program) -> Processor {
     put_word(&mut flash, 4, CODE | 1);
     put_word(&mut flash, (16 + 8) * 4, IRQ8 | 1);
     put_word(&mut flash, (16 + 40) * 4, IRQ40 | 1);
+    put_word(&mut flash, (16 + 1) * 4, IRQ1 | 1);
     put_code(&mut flash, CODE, program);
     put_code(&mut flash, IDLE, &programs::IDLE);
     put_code(&mut flash, IRQ8, &programs::HANDLER_IRQ8);
     put_code(&mut flash, IRQ40, &programs::HANDLER_IRQ40);
+    put_code(&mut flash, IRQ1, &programs::HANDLER_IRQ1);
 
     let mut p = Processor::new();
     p.flash_memory(FLASH_SIZE, &flash);
@@ -59,15 +63,18 @@ fn machine(program: &Program) -> Processor {
     p
 }
 
-fn run_to_end(program: &Program) -> Processor {
-    let mut p = machine(program);
-    let end = CODE + program.end as u32;
+fn run_to(p: &mut Processor, pc: u32) {
     for _ in 0..STEP_CAP {
-        if p.get_pc() == end {
+        if p.get_pc() == pc {
             break;
         }
         p.step();
     }
+}
+
+fn run_to_end(program: &Program) -> Processor {
+    let mut p = machine(program);
+    run_to(&mut p, CODE + program.end as u32);
     p
 }
 
@@ -209,6 +216,25 @@ const CASES: &[Case] = &[
                 "r4 = {:08x}, memory = {}",
                 p.get_r(Reg::R4),
                 p.read32(0x2000_0000).unwrap_or(u32::MAX)
+            )
+        },
+    },
+    Case {
+        bug: "13. An interrupt inside an IT block runs its handler under the block's condition",
+        what: "Z set; IRQ 1 pends as `ite ne` executes, so it is taken before `movne r1, #1`; \
+               its handler is movs r5, #1; bx lr",
+        expected: "r5 = 1, r1 = 0, r2 = 1",
+        run: || {
+            let program = &programs::IRQ_IN_IT;
+            let mut p = machine(program);
+            run_to(&mut p, CODE + ITE_IN_IRQ_IN_IT);
+            p.set_exception_pending(Exception::Interrupt { n: 1 });
+            run_to(&mut p, CODE + program.end as u32);
+            format!(
+                "r5 = {}, r1 = {}, r2 = {}",
+                p.get_r(Reg::R5),
+                p.get_r(Reg::R1),
+                p.get_r(Reg::R2)
             )
         },
     },
