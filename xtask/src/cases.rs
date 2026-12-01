@@ -238,6 +238,17 @@ const CASES: &[Case] = &[
             )
         },
     },
+    Case {
+        bug: "14. LDR (literal) to the PC lands past the loaded address",
+        what: "ldr.w pc, [pc, #4] loads 0x10d: `movs r2, #1` at 0x10c, then `nop`, then the end",
+        expected: "r2 = 1",
+        run: || {
+            format!(
+                "r2 = {}",
+                run_to_end(&programs::LDR_LITERAL_PC).get_r(Reg::R2)
+            )
+        },
+    },
 ];
 
 static PANIC: Mutex<String> = Mutex::new(String::new());

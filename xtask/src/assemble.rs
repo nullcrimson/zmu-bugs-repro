@@ -77,6 +77,31 @@ fn sources(dir: &Path) -> Result<Vec<PathBuf>> {
 }
 
 fn assemble(lines: &[&str]) -> Result<Vec<u8>> {
+    let mut code = Vec::new();
+    let mut run = Vec::new();
+    for &line in lines {
+        if let Some(word) = line.strip_prefix(".word ") {
+            code.extend(instructions(&run)?);
+            run.clear();
+            let word = word.trim();
+            let value = match word.strip_prefix("0x") {
+                Some(hex) => u32::from_str_radix(hex, 16),
+                None => word.parse(),
+            }
+            .with_context(|| format!("`{line}` is not a 32-bit word"))?;
+            code.extend(value.to_le_bytes());
+        } else {
+            run.push(line);
+        }
+    }
+    code.extend(instructions(&run)?);
+    Ok(code)
+}
+
+fn instructions(lines: &[&str]) -> Result<Vec<u8>> {
+    if lines.is_empty() {
+        return Ok(Vec::new());
+    }
     let mut llvm_mc = Command::new("llvm-mc")
         .args([TRIPLE, CPU, "-show-encoding"])
         .stdin(Stdio::piped())

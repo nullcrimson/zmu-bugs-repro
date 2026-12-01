@@ -40,6 +40,14 @@ pub const IRQ_IN_IT: Program = Program {
     end: 14,
 };
 
+/// ldr.w pc, [pc, #4] | movs r1, #1 | nop | .word 0x10d | movs r2, #1 | nop | b .
+pub const LDR_LITERAL_PC: Program = Program {
+    code: &[
+        223, 248, 4, 240, 1, 33, 0, 191, 13, 1, 0, 0, 1, 34, 0, 191, 254, 231,
+    ],
+    end: 16,
+};
+
 /// movs r0, #0 | cmp r0, #0 | mvn r1, #1 | it eq | moveq r2, #1 | b .
 pub const MVN: Program = Program {
     code: &[0, 32, 0, 40, 111, 240, 1, 1, 8, 191, 1, 34, 254, 231],
